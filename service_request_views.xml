@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_smart_service_request_tree" model="ir.ui.view">
+        <field name="name">smart.service.request.list</field>
+        <field name="model">smart.service.request</field>
+        <field name="arch" type="xml">
+            <list string="Service Requests" decoration-danger="is_overdue"
+                  decoration-success="state == 'done'">
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="partner_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="priority" widget="priority"/>
+                <field name="date_received"/>
+                <field name="date_deadline"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'new'"
+                       decoration-warning="state in ('in_progress', 'waiting')"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'cancelled'"/>
+                <field name="is_overdue" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_smart_service_request_form" model="ir.ui.view">
+        <field name="name">smart.service.request.form</field>
+        <field name="model">smart.service.request</field>
+        <field name="arch" type="xml">
+            <form string="Service Request">
+                <header>
+                    <button name="action_start" type="object" string="Start Work"
+                            class="btn-primary" invisible="state != 'new'"/>
+                    <button name="action_waiting" type="object" string="Waiting for Customer"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_complete" type="object" string="Mark Completed"
+                            class="btn-primary" invisible="state not in ('in_progress', 'waiting')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_reset" type="object" string="Reset to New"
+                            invisible="state != 'cancelled'"/>
+                    <button name="action_create_quotation" type="object"
+                            string="Create Quotation" class="btn-primary"
+                            invisible="sale_order_id or state == 'cancelled'"/>
+                    <button name="action_view_quotation" type="object"
+                            string="View Quotation" invisible="not sale_order_id"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="new,in_progress,waiting,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <h2><field name="subject" placeholder="e.g. Website maintenance request"/></h2>
+                    </div>
+                    <group>
+                        <group string="Customer">
+                            <field name="partner_id"/>
+                            <field name="user_id"/>
+                            <field name="date_received"/>
+                            <field name="date_deadline"/>
+                        </group>
+                        <group string="Work Details">
+                            <field name="priority" widget="priority"/>
+                            <field name="product_id"/>
+                            <field name="quantity"/>
+                            <field name="estimated_cost"/>
+                            <field name="sale_order_id" readonly="1"/>
+                            <field name="is_overdue" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description">
+                            <field name="description" placeholder="Describe the customer's request..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_smart_service_request_kanban" model="ir.ui.view">
+        <field name="name">smart.service.request.kanban</field>
+        <field name="model">smart.service.request</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <field name="priority"/>
+                <field name="date_deadline"/>
+                <field name="state"/>
+                <field name="is_overdue"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_card">
+                            <div class="d-flex justify-content-between">
+                                <strong><field name="name"/></strong>
+                                <field name="priority" widget="priority"/>
+                            </div>
+                            <div class="mt-1"><field name="subject"/></div>
+                            <div class="text-muted"><field name="partner_id"/></div>
+                            <div class="mt-2">
+                                <span t-if="record.is_overdue.raw_value" class="badge text-bg-danger">Overdue</span>
+                                <span t-if="record.date_deadline.raw_value" class="text-muted">
+                                    Due: <field name="date_deadline"/>
+                                </span>
+                            </div>
+                            <div class="mt-2"><field name="user_id" widget="many2one_avatar_user"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_smart_service_request_search" model="ir.ui.view">
+        <field name="name">smart.service.request.search</field>
+        <field name="model">smart.service.request</field>
+        <field name="arch" type="xml">
+            <search string="Search Service Requests">
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <filter name="my_requests" string="My Requests"
+                        domain="[('user_id', '=', uid)]"/>
+                <filter name="overdue" string="Overdue"
+                        domain="[('is_overdue', '=', True)]"/>
+                <separator/>
+                <filter name="open" string="Open"
+                        domain="[('state', 'not in', ('done', 'cancelled'))]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="Assigned To" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_smart_service_request" model="ir.actions.act_window">
+        <field name="name">Service Requests</field>
+        <field name="res_model">smart.service.request</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_smart_service_request_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first service request</p>
+            <p>Track customer work from intake to completion and create quotations.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_smart_operations_root" name="Smart Operations"
+              sequence="35" groups="base.group_user"/>
+    <menuitem id="menu_smart_service_requests" name="Service Requests"
+              parent="menu_smart_operations_root" action="action_smart_service_request"
+              sequence="10" groups="base.group_user"/>
+</odoo>
